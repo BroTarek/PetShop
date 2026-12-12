@@ -1,64 +1,53 @@
-using Makanak.Domain.Contracts;
-using Makanak.Domain.Contracts.Specifications;
-using Makanak.Domain.Models;
-using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
-using System.Text;
+using PetShop.BackendV2.Domain.Interfaces.Specifications;
 
-namespace Makanak.Services.Specifications
+namespace PetShop.BackendV2.Application.Specification;
+
+public abstract class BaseSpecifications<TEntity> : ISpecifications<TEntity>
+    where TEntity : class
 {
-    public abstract class BaseSpecifications<TEntity, TKey> : ISpecifications<TEntity, TKey>
-        where TEntity : class, IEntity<TKey>
+    protected BaseSpecifications(Expression<Func<TEntity, bool>>? criteria = null)
     {
-
-        #region Where
-        public Expression<Func<TEntity, bool>> Criteria { get; private set; }
-        public BaseSpecifications(Expression<Func<TEntity, bool>> _Criteria)
-        {
-            Criteria = _Criteria;
-        }
-        #endregion
-
-        #region Includes (Join)
-        public List<Expression<Func<TEntity, object>>> Includes { get; private set; } = [];
-        protected void AddInclude(Expression<Func<TEntity, object>> includeExpression)
-        {
-            Includes.Add(includeExpression);
-        }
-        #endregion
-        public List<string> IncludeStrings { get; private set; } = new List<string>();
-        protected void AddInclude(string includeString)
-            => IncludeStrings.Add(includeString);
-        #region OrderBy
-        public Expression<Func<TEntity, object>> OrderBy { get; private set; }
-        public Expression<Func<TEntity, object>> OrderByDesc { get; private set; }
-        public List<OrderExpressionInfo<TEntity>> OrderExpressions { get; private set; } = new();
-
-        protected void AddOrderExpression(Expression<Func<TEntity, object>> orderByExpression, bool isDescending)
-        {
-            OrderExpressions.Add(new OrderExpressionInfo<TEntity>
-            {
-                Expression = orderByExpression,
-                IsDescending = isDescending
-            });
-        }
-        protected void AddOrderBy(Expression<Func<TEntity, object>> orderByExpression)
-         =>   AddOrderExpression(orderByExpression, false);
-        protected void AddOrderByDesc(Expression<Func<TEntity, object>> orderByExpression)
-         =>   AddOrderExpression(orderByExpression, true);
-        #endregion
-
-        #region Pagenation
-        public int Take { get; private set; }
-        public int Skip { get; private set; }
-        public bool IsPagingEnabled { get; private set; } = false;
-        protected void ApplyPagenation(int pageSize, int pageIndex)
-        {
-            Skip = (pageIndex - 1) * pageSize;
-            Take = pageSize;
-            IsPagingEnabled = true;
-        }
-        #endregion
+        Criteria = criteria;
     }
+
+    #region Where
+    public Expression<Func<TEntity, bool>>? Criteria { get; }
+    #endregion
+
+    #region Includes (Join)
+    public List<Expression<Func<TEntity, object>>> Includes { get; } = [];
+    public List<string> IncludeStrings { get; } = [];
+
+    protected void AddInclude(Expression<Func<TEntity, object>> includeExpression)
+        => Includes.Add(includeExpression);
+
+    protected void AddInclude(string includeString)
+        => IncludeStrings.Add(includeString);
+    #endregion
+
+    #region OrderBy
+    public List<OrderExpressionInfo<TEntity>> OrderExpressions { get; } = [];
+
+    protected void AddOrderBy(Expression<Func<TEntity, object>> orderByExpression)
+        => OrderExpressions.Add(new OrderExpressionInfo<TEntity> { Expression = orderByExpression });
+
+    protected void AddOrderByDesc(Expression<Func<TEntity, object>> orderByExpression)
+        => OrderExpressions.Add(new OrderExpressionInfo<TEntity> { Expression = orderByExpression, IsDescending = true });
+    #endregion
+
+    #region Pagination
+    public int Take { get; private set; }
+    public int Skip { get; private set; }
+    public bool IsPagingEnabled { get; private set; }
+
+    protected void ApplyPagination(int pageSize, int pageIndex)
+    {
+        if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));
+        if (pageIndex < 1) throw new ArgumentOutOfRangeException(nameof(pageIndex));
+        Skip = (pageIndex - 1) * pageSize;
+        Take = pageSize;
+        IsPagingEnabled = true;
+    }
+    #endregion
 }
