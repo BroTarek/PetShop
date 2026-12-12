@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Domain.Entities.ViewModels;
@@ -15,11 +17,13 @@ public class ReviewController : ControllerBase
         _reviewService = reviewService;
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> CreateReview([FromBody] CreateReviewRequest request)
     {
         try
         {
+            request.ReviewerId = User.GetUserId();
             var review = await _reviewService.CreateReviewAsync(request);
             
             return Ok(new
@@ -48,11 +52,13 @@ public class ReviewController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("update/{reviewId}")]
     public async Task<IActionResult> UpdateReview(string reviewId, [FromBody] UpdateReviewRequest request)
     {
         try
         {
+            request.ReviewerId = User.GetUserId();
             var review = await _reviewService.UpdateReviewContentAsync(reviewId, request);
             
             return Ok(new
@@ -77,12 +83,13 @@ public class ReviewController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{reviewId}")]
-    public async Task<IActionResult> DeleteReview(string reviewId, [FromQuery] string reviewerId)
+    public async Task<IActionResult> DeleteReview(string reviewId)
     {
         try
         {
-            await _reviewService.DeleteReviewAsync(reviewId, reviewerId);
+            await _reviewService.DeleteReviewAsync(reviewId, User.GetUserId());
             
             return Ok(new
             {

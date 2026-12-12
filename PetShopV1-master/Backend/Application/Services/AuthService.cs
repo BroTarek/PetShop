@@ -5,6 +5,7 @@ using PetShop.BackendV2.Domain.Interfaces.Repositories;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace PetShop.BackendV2.Application.Services;
@@ -12,10 +13,12 @@ namespace PetShop.BackendV2.Application.Services;
 public class AuthService
 {
     private readonly IUserRepository _userRepository;
-    
-    public AuthService(IUserRepository userRepository)
+    private readonly IConfiguration _configuration;
+
+    public AuthService(IUserRepository userRepository, IConfiguration configuration)
     {
         _userRepository = userRepository;
+        _configuration = configuration;
     }
 
     public async Task<User> CreateUserAsync(CreateUserRequest request)
@@ -26,6 +29,10 @@ public class AuthService
 
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
             throw new ArgumentException("Password must be at least 6 characters long");
+
+        // Admin accounts cannot be self-registered
+        if (request.Role == Role.Admin || !Enum.IsDefined(request.Role))
+            throw new ArgumentException("Invalid role. Choose PetOwner or Adopter.");
 
         var user = new User
         {
@@ -92,8 +99,12 @@ public class AuthService
         return BCrypt.Net.BCrypt.Verify(password, hashedPassword);
     }
 
-    public string GenerateJwtToken(User user, string jwtKey = "super_secret_key_1234567890_min32chars!", string jwtIssuer = "PetShop")
+    public string GenerateJwtToken(User user)
     {
+        var jwtKey = _configuration["Jwt:Key"]
+            ?? throw new InvalidOperationException("Jwt:Key is not configured");
+        var jwtIssuer = _configuration["Jwt:Issuer"] ?? "PetShop";
+
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),

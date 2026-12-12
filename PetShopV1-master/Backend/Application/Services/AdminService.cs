@@ -18,70 +18,45 @@ public class AdminService
         _petRepository = petRepository;
     }
 
-    private async Task<User?> UpdateUserStatusAsync(string userId, AccountStatus status)
+    private async Task<User> UpdateUserStatusAsync(string userId, AccountStatus status)
     {
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user != null)
-        {
-            user.AccountStatus = status;
-            await _userRepository.UpdateAsync(user);
-        }
+        var user = await _userRepository.GetByIdAsync(userId)
+            ?? throw new KeyNotFoundException($"User with ID {userId} not found");
+
+        user.AccountStatus = status;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepository.UpdateAsync(user);
         return user;
     }
 
-    public async Task<User?> ActivateUserAsync(string userId)
-    {
-        return await UpdateUserStatusAsync(userId, AccountStatus.Approved);
-    }
+    public Task<User> ActivateUserAsync(string userId) => UpdateUserStatusAsync(userId, AccountStatus.Approved);
 
-    public async Task<User?> DeactivateUserAsync(string userId)
-    {
-        return await UpdateUserStatusAsync(userId, AccountStatus.Rejected);
-    }
+    public Task<User> DeactivateUserAsync(string userId) => UpdateUserStatusAsync(userId, AccountStatus.Rejected);
 
-    public async Task<User?> ApproveUserCreation(string userId)
-    {
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user != null) {
-            user.AccountStatus = AccountStatus.Approved;
-            await _userRepository.UpdateAsync(user);
-        }
-        return user;
-    }
+    public Task<User> ApproveUserCreation(string userId) => UpdateUserStatusAsync(userId, AccountStatus.Approved);
 
-    public async Task<User?> RejectUserCreation(string userId)
-    {
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user != null) {
-            user.AccountStatus = AccountStatus.Rejected;
-            await _userRepository.UpdateAsync(user);
-        }
-        return user;
-    }
-    
-    public async Task<User?> SuspendUserAsync(string userId)
-    {
-        return await UpdateUserStatusAsync(userId, AccountStatus.Suspended);
-    }
+    public Task<User> RejectUserCreation(string userId) => UpdateUserStatusAsync(userId, AccountStatus.Rejected);
 
-    public async Task<Post?> ApprovePostCreation(string postId)
+    public Task<User> SuspendUserAsync(string userId) => UpdateUserStatusAsync(userId, AccountStatus.Suspended);
+
+    public async Task<Post> ApprovePostCreation(string postId)
     {
-        var post = await _postRepository.GetByIdAsync(postId);
-        if (post != null) {
-            post.IsActive = true;
-            await _postRepository.UpdateAsync(post);
-        }
+        var post = await _postRepository.GetByIdAsync(postId)
+            ?? throw new KeyNotFoundException($"Post with ID {postId} not found");
+
+        post.IsActive = true;
+        await _postRepository.UpdateAsync(post);
         return post;
     }
 
-    public async Task<Post?> RejectPostCreation(string postId)
+    public async Task<Post> RejectPostCreation(string postId)
     {
-        var post = await _postRepository.GetByIdAsync(postId);
-        if (post != null) {
-            post.IsActive = false;
-            post.IsDeleted = true;
-            await _postRepository.UpdateAsync(post);
-        }
+        var post = await _postRepository.GetByIdAsync(postId)
+            ?? throw new KeyNotFoundException($"Post with ID {postId} not found");
+
+        post.IsActive = false;
+        post.IsDeleted = true;
+        await _postRepository.UpdateAsync(post);
         return post;
     }
 

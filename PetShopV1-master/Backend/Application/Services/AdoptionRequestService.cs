@@ -26,19 +26,13 @@ public class AdoptionRequestService
 
     public async Task<AdoptionRequest> InitiateAdoptionRequestAsync(
         string petId, 
-        string initiatorId, 
-        string receiverId)
+        string initiatorId)
     {
         // Validation
         if (string.IsNullOrEmpty(petId))
             throw new ArgumentException("Pet ID is required");
         if (string.IsNullOrEmpty(initiatorId))
             throw new ArgumentException("Initiator ID is required");
-        if (string.IsNullOrEmpty(receiverId))
-            throw new ArgumentException("Receiver ID is required");
-        
-        if (initiatorId == receiverId)
-            throw new InvalidOperationException("Cannot request adoption from yourself");
 
         try
         {
@@ -46,6 +40,11 @@ public class AdoptionRequestService
             var pet = await _petRepo.GetByIdAsync(petId);
             if (pet == null)
                 throw new KeyNotFoundException($"Pet with ID {petId} not found");
+
+            // The request always goes to the pet's actual owner
+            var receiverId = pet.OwnerId;
+            if (initiatorId == receiverId)
+                throw new InvalidOperationException("Cannot request adoption from yourself");
             
             if (pet.Status != PetStatus.Available)
                 throw new InvalidOperationException($"Pet is not available for adoption (Current status: {pet.Status})");
@@ -101,7 +100,7 @@ public class AdoptionRequestService
         }
     }
 
-    public async Task<AdoptionRequest> AcceptAdoptionRequestAsync(string requestId)
+    public async Task<AdoptionRequest> AcceptAdoptionRequestAsync(string requestId, string actingUserId)
     {
         if (string.IsNullOrEmpty(requestId))
             throw new ArgumentException("Request ID is required");
@@ -112,6 +111,9 @@ public class AdoptionRequestService
             var adoptionRequest = await _adoptionRequestRepo.GetByIdAsync(requestId);
             if (adoptionRequest == null)
                 throw new KeyNotFoundException($"Adoption request with ID {requestId} not found");
+
+            if (adoptionRequest.ReceiverId != actingUserId)
+                throw new UnauthorizedAccessException("Only the pet owner can accept this request");
             
             // 2. Check if request is still pending
             if (adoptionRequest.Status != AdoptionStatus.Pending)
@@ -159,7 +161,7 @@ public class AdoptionRequestService
         }
     }
 
-    public async Task<AdoptionRequest> RejectAdoptionRequestAsync(string requestId)
+    public async Task<AdoptionRequest> RejectAdoptionRequestAsync(string requestId, string actingUserId)
     {
         if (string.IsNullOrEmpty(requestId))
             throw new ArgumentException("Request ID is required");
@@ -169,6 +171,9 @@ public class AdoptionRequestService
             var adoptionRequest = await _adoptionRequestRepo.GetByIdAsync(requestId);
             if (adoptionRequest == null)
                 throw new KeyNotFoundException($"Adoption request with ID {requestId} not found");
+
+            if (adoptionRequest.ReceiverId != actingUserId)
+                throw new UnauthorizedAccessException("Only the pet owner can reject this request");
             
             if (adoptionRequest.Status != AdoptionStatus.Pending)
                 throw new InvalidOperationException($"Cannot reject request that is already {adoptionRequest.Status}");
@@ -197,7 +202,7 @@ public class AdoptionRequestService
         }
     }
 
-    public async Task<AdoptionRequest> CancelAdoptionRequestAsync(string requestId)
+    public async Task<AdoptionRequest> CancelAdoptionRequestAsync(string requestId, string actingUserId)
     {
         if (string.IsNullOrEmpty(requestId))
             throw new ArgumentException("Request ID is required");
@@ -207,6 +212,9 @@ public class AdoptionRequestService
             var adoptionRequest = await _adoptionRequestRepo.GetByIdAsync(requestId);
             if (adoptionRequest == null)
                 throw new KeyNotFoundException($"Adoption request with ID {requestId} not found");
+
+            if (adoptionRequest.InitiatorId != actingUserId)
+                throw new UnauthorizedAccessException("Only the requester can cancel this request");
             
             if (adoptionRequest.Status != AdoptionStatus.Pending)
                 throw new InvalidOperationException($"Cannot cancel request that is already {adoptionRequest.Status}");

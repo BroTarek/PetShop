@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Domain.Entities.ViewModels;
@@ -16,11 +18,13 @@ public class PostController : ControllerBase
         _postService = postService;
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> CreatePost([FromForm] CreatePostRequest request, IFormFile? image)
     {
         try
         {
+            request.UserId = User.GetUserId();
             var post = await _postService.CreatePostAsync(request, image);
             
             return Ok(new
@@ -49,11 +53,13 @@ public class PostController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("update/{postId}")]
     public async Task<IActionResult> UpdatePost(string postId, [FromBody] UpdatePostRequest request)
     {
         try
         {
+            request.UserId = User.GetUserId();
             var post = await _postService.UpdatePostAsync(postId, request);
             
             return Ok(new
@@ -78,12 +84,13 @@ public class PostController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{postId}")]
-    public async Task<IActionResult> DeletePost(string postId, [FromQuery] string userId)
+    public async Task<IActionResult> DeletePost(string postId)
     {
         try
         {
-            await _postService.DeletePostAsync(postId, userId);
+            await _postService.DeletePostAsync(postId, User.GetUserId());
             
             return Ok(new
             {

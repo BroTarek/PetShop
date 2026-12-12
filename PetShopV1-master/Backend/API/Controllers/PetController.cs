@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Domain.Entities.ViewModels;
@@ -17,11 +19,13 @@ public class PetController : ControllerBase
         _petService = petService;
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> CreatePet([FromForm] CreatePetRequest request)
     {
         try
         {
+            request.OwnerId = User.GetUserId();
             var pet = await _petService.CreatePetAsync(request, request.Images?.ToList() ?? new List<IFormFile>());
             
             return Ok(new
@@ -46,11 +50,13 @@ public class PetController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("update/{petId}")]
     public async Task<IActionResult> UpdatePet(string petId, [FromForm] UpdatePetRequest request)
     {
         try
         {
+            request.OwnerId = User.GetUserId();
             var pet = await _petService.UpdatePetAsync(petId, request, request.Images?.ToList());
             
             return Ok(new
@@ -79,12 +85,13 @@ public class PetController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{petId}")]
-    public async Task<IActionResult> DeletePet(string petId, [FromQuery] string ownerId)
+    public async Task<IActionResult> DeletePet(string petId)
     {
         try
         {
-            await _petService.DeletePetAsync(petId, ownerId);
+            await _petService.DeletePetAsync(petId, User.GetUserId());
             
             return Ok(new
             {

@@ -6,6 +6,20 @@
 
 ---
 
+## Authorization rules
+- Every create / update / delete endpoint requires a valid JWT. The acting user is taken from the token;
+  `userId`, `ownerId`, `reviewerId`, `InitiatorUserId` and `ReceiverUserId` sent by the client are ignored.
+- Adoption: the receiver is always the pet's owner. Only the receiver can accept/reject; only the initiator can cancel.
+  All `/Adoption` endpoints require login; `GET /Adoption/pending` is admin-only.
+- `PUT /User/{userId}/profile` and `DELETE /Favourite/clear/{userId}`: the user themselves or an admin.
+- `PUT /Auth/{userId}/change-password`: the user themselves only.
+- `DELETE /User/{userId}`: admin only.
+- Registration cannot create admin accounts (`role`: `1` = PetOwner, `2` = Adopter).
+- The first admin is seeded from configuration: `AdminSeed__Email` / `AdminSeed__Password`
+  (environment variables or user-secrets). The JWT signing key is read from `Jwt:Key`.
+
+---
+
 ## Legend
 | Symbol | Meaning |
 |--------|---------|
@@ -132,7 +146,7 @@
 | `GET` | `/Favourite/user/{userId}/detailed` | ✅ | `app/Favourites/page.tsx` | Favourites listing page |
 | `DELETE` | `/Favourite/remove/{favouriteId}` | ✅ | `app/Favourites/page.tsx` + `Post.tsx` | Remove from favourites page or bookmark toggle |
 | `POST` | `/Favourite/add` | ✅ | `app/Posts/(Components)/Post.tsx` | Bookmark button wired |
-| `GET` | `/Favourite/check?userId=&postId=` | ✅ | `app/Posts/(Components)/Post.tsx` | Bookmark fill state on load |
+| `GET` | `/Favourite/check?userId=&petId=` | ✅ | `app/Posts/(Components)/Post.tsx` | Bookmark fill state on load (favourites are per pet) |
 | `GET` | `/Favourite/user/{userId}/count` | ✅ | `app/Posts/(Components)/ProfileStats.tsx` | Sidebar favourites stat (via `/detailed` total) |
 | `GET` | `/Favourite/user/{userId}` | ❌ | — | Detailed version used instead |
 | `DELETE` | `/Favourite/clear/{userId}` | ❌ | — | No "Clear All" button |

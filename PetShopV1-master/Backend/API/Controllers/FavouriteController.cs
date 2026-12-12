@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Domain.Entities.ViewModels;
@@ -19,11 +21,13 @@ public class FavouriteController : ControllerBase
     /// <summary>
     /// Add a post to user's favourites
     /// </summary>
+    [Authorize]
     [HttpPost("add")]
     public async Task<IActionResult> AddToFavourites([FromBody] AddFavouriteRequest request)
     {
         try
         {
+            request.UserId = User.GetUserId();
             var favourite = await _favouriteService.AddPetToFavouritesAsync(
                 request.UserId, 
                 request.PetId);
@@ -53,12 +57,13 @@ public class FavouriteController : ControllerBase
     /// <summary>
     /// Remove a post from user's favourites
     /// </summary>
+    [Authorize]
     [HttpDelete("remove/{favouriteId}")]
-    public async Task<IActionResult> RemoveFromFavourites(string favouriteId, [FromQuery] string userId)
+    public async Task<IActionResult> RemoveFromFavourites(string favouriteId)
     {
         try
         {
-            await _favouriteService.RemovePetFromUserFavouritesAsync(userId, favouriteId);
+            await _favouriteService.RemovePetFromUserFavouritesAsync(User.GetUserId(), favouriteId);
             
             return Ok(new
             {
@@ -170,9 +175,13 @@ public class FavouriteController : ControllerBase
     /// <summary>
     /// Clear all favourites for a user
     /// </summary>
+    [Authorize]
     [HttpDelete("clear/{userId}")]
     public async Task<IActionResult> ClearAllFavourites(string userId)
     {
+        if (!User.IsSelfOrAdmin(userId))
+            return Forbid();
+
         try
         {
             await _favouriteService.ClearAllFavouritesOfUserAsync(userId);

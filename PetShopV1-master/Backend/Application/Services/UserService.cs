@@ -28,6 +28,9 @@ public class UserService
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
             throw new ArgumentException("Password must be at least 6 characters long");
 
+        if (request.Role == Role.Admin || !Enum.IsDefined(request.Role))
+            throw new ArgumentException("Invalid role. Choose PetOwner or Adopter.");
+
         // Create user
         var user = new User
         {

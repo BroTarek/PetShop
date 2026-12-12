@@ -38,6 +38,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Authentication
+// The same key is used by AuthService to sign tokens, so both read it from configuration.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException("Jwt:Key must be configured and at least 32 characters long.");
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -49,7 +54,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Issuer"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "super_secret_key_1234567890_min32chars!"))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
 
         // Handle SignalR authentication where tokens are sent in the query string
@@ -143,19 +148,22 @@ using (var scope = app.Services.CreateScope())
         }
     }
     
-    // Auto-seed default Super Admin
-    if (success)
+    // Seed an initial admin account from configuration (AdminSeed:Email / AdminSeed:Password).
+    // Set them with environment variables (AdminSeed__Email, AdminSeed__Password) or user-secrets;
+    // never commit real credentials to appsettings.json.
+    var adminEmail = app.Configuration["AdminSeed:Email"];
+    var adminPassword = app.Configuration["AdminSeed:Password"];
+    if (success && !string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
     {
-        var adminEmail = "metarek257@gmail.com";
         if (!dbContext.Users.Any(u => u.Email == adminEmail))
         {
             var adminUser = new PetShop.BackendV2.Domain.Entities.User
             {
                 Id = Guid.NewGuid().ToString(),
-                FirstName = "Tarek",
-                LastName = "Dibba",
+                FirstName = app.Configuration["AdminSeed:FirstName"] ?? "Admin",
+                LastName = app.Configuration["AdminSeed:LastName"] ?? "User",
                 Email = adminEmail,
-                Password = BCrypt.Net.BCrypt.HashPassword("oneiron9075"),
+                Password = BCrypt.Net.BCrypt.HashPassword(adminPassword),
                 Role = PetShop.BackendV2.Domain.Enums.Role.Admin,
                 AccountStatus = PetShop.BackendV2.Domain.Enums.AccountStatus.Approved,
                 CreatedAt = DateTime.UtcNow,
@@ -163,8 +171,12 @@ using (var scope = app.Services.CreateScope())
             };
             dbContext.Users.Add(adminUser);
             dbContext.SaveChanges();
-            Console.WriteLine("Successfully seeded initial Admin user.");
+            logger.LogInformation("Seeded initial admin user {Email}", adminEmail);
         }
+    }
+    else if (success)
+    {
+        logger.LogInformation("AdminSeed:Email/AdminSeed:Password not set; skipping admin seeding.");
     }
 }
 

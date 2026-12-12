@@ -1,3 +1,4 @@
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Domain.Entities.ViewModels;
@@ -82,9 +83,13 @@ public class UserController : ControllerBase
     /// <summary>
     /// Update user profile
     /// </summary>
+    [Authorize]
     [HttpPut("{userId}/profile")]
     public async Task<IActionResult> UpdateUserProfile(string userId, [FromBody] UpdateUserProfileRequest request)
     {
+        if (!User.IsSelfOrAdmin(userId))
+            return Forbid();
+
         try
         {
             var user = await _userService.UpdateUserProfileAsync(userId, request);
@@ -113,6 +118,7 @@ public class UserController : ControllerBase
     /// <summary>
     /// Delete user account
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{userId}")]
     public async Task<IActionResult> DeleteUser(string userId)
     {

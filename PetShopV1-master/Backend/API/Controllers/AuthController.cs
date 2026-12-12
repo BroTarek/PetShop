@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using PetShop.BackendV2.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using PetShop.BackendV2.Application.DTO;
 using PetShop.BackendV2.Application.Services;
@@ -88,9 +90,13 @@ public class AuthController : ControllerBase
 
 
 
+    [Authorize]
     [HttpPut("{userId}/change-password")]
     public async Task<IActionResult> ChangePassword(string userId, [FromBody] ChangePasswordRequest request)
     {
+        if (!string.Equals(User.GetUserId(), userId, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+
         try
         {
             await _authService.ChangeUserPasswordAsync(userId, request);

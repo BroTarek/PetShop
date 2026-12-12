@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PetShop.BackendV2.API.Extensions;
 using PetShop.BackendV2.Application.Services;
 using PetShop.BackendV2.Application.Interfaces.VMRepos;
 
 namespace PetShop.BackendV2.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class AdoptionController : ControllerBase
@@ -26,8 +29,7 @@ public class AdoptionController : ControllerBase
         {
             var adoptionRequest = await _adoptionService.InitiateAdoptionRequestAsync(
                 request.PetId,
-                request.InitiatorUserId,
-                request.ReceiverUserId
+                User.GetUserId()
             );
             
             return Ok(new 
@@ -45,6 +47,10 @@ public class AdoptionController : ControllerBase
         {
             return NotFound(new { Error = ex.Message });
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { Error = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return Conflict(new { Error = ex.Message });
@@ -56,7 +62,7 @@ public class AdoptionController : ControllerBase
     {
         try
         {
-            var adoptionRequest = await _adoptionService.AcceptAdoptionRequestAsync(requestId);
+            var adoptionRequest = await _adoptionService.AcceptAdoptionRequestAsync(requestId, User.GetUserId());
             return Ok(new 
             { 
                 RequestId = adoptionRequest.Id, 
@@ -67,6 +73,10 @@ public class AdoptionController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { Error = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { Error = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -79,7 +89,7 @@ public class AdoptionController : ControllerBase
     {
         try
         {
-            var adoptionRequest = await _adoptionService.RejectAdoptionRequestAsync(requestId);
+            var adoptionRequest = await _adoptionService.RejectAdoptionRequestAsync(requestId, User.GetUserId());
             return Ok(new 
             { 
                 RequestId = adoptionRequest.Id, 
@@ -90,6 +100,10 @@ public class AdoptionController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { Error = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { Error = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -102,7 +116,7 @@ public class AdoptionController : ControllerBase
     {
         try
         {
-            var adoptionRequest = await _adoptionService.CancelAdoptionRequestAsync(requestId);
+            var adoptionRequest = await _adoptionService.CancelAdoptionRequestAsync(requestId, User.GetUserId());
             return Ok(new 
             { 
                 RequestId = adoptionRequest.Id, 
@@ -113,6 +127,10 @@ public class AdoptionController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { Error = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { Error = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -144,6 +162,7 @@ public class AdoptionController : ControllerBase
         return Ok(request);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("pending")]
     public async Task<IActionResult> GetAllPendingRequests()
     {
@@ -155,6 +174,8 @@ public class AdoptionController : ControllerBase
 public class InitiateAdoptionRequest
 {
     public string PetId { get; set; } = string.Empty;
-    public string InitiatorUserId { get; set; } = string.Empty;
-    public string ReceiverUserId { get; set; } = string.Empty;
+    // Kept for backwards compatibility with existing clients; ignored by the server.
+    // The initiator comes from the JWT and the receiver is always the pet's owner.
+    public string? InitiatorUserId { get; set; }
+    public string? ReceiverUserId { get; set; }
 }
