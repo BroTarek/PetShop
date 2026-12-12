@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { Route } from 'next';
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { HubConnectionBuilder, HttpTransportType } from '@microsoft/signalr';
@@ -59,7 +60,9 @@ const TopNavBar = () => {
     router.push('/Login');
   };
 
-  const guestNav = [
+  type NavItem = { label: string; href: Route };
+
+  const guestNav: NavItem[] = [
     { label: 'Home', href: '/' },
     { label: 'Pets', href: '/Pets' },
     { label: 'Posts', href: '/Posts' },
@@ -67,7 +70,7 @@ const TopNavBar = () => {
     { label: 'Register', href: '/Register' },
   ];
 
-  const userNav = [
+  const userNav: NavItem[] = [
     { label: 'Home', href: '/' },
     { label: 'Pets', href: '/Pets' },
     { label: 'Posts', href: '/Posts' },
@@ -75,7 +78,7 @@ const TopNavBar = () => {
     { label: 'Favourites', href: '/Favourites' },
     { label: 'Profile', href: '/Profile' },
     ...(user?.Role === 'Admin' || user?.role === 'Admin'
-      ? [{ label: '⚙ Admin', href: '/Dashboard?tab=admin' }]
+      ? [{ label: '⚙ Admin', href: '/Dashboard?tab=admin' as Route }]
       : []),
   ];
 

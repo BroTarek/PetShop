@@ -17,6 +17,7 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
     title: rawPost.title || rawPost.Title,
     description: rawPost.description || rawPost.Description,
     content: rawPost.content || rawPost.Content,
+    imageUrl: rawPost.imageUrl || rawPost.ImageUrl,
     petId: rawPost.petId || rawPost.PetId,
     petName: rawPost.petName || rawPost.PetName,
     petImageUrl: rawPost.petImageUrl || rawPost.PetImageUrl,
@@ -46,7 +47,7 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
     const u = JSON.parse(userStr);
     const uid = u.UserId || u.userId || u.Id || u.id;
     setCurrentUserId(uid);
-    setIsOwner(uid && (post.userId === uid || post.UserId === uid));
+    setIsOwner(uid && post.userId === uid);
 
     // Check if current user has pets (for review constraint)
     api.get(`/User/${uid}/profile`)
@@ -79,8 +80,8 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
       })
       .catch(() => {});
 
-    // Check if already favourited
-    api.get(`/Favourite/check?userId=${uid}&postId=${post.postId}`)
+    // Check if already favourited (favourites are stored per pet)
+    if (post.petId) api.get(`/Favourite/check?userId=${uid}&petId=${post.petId}`)
       .then(r => {
         if (r.data.IsFavourited || r.data.isFavourited) {
           setIsFav(true);
@@ -91,7 +92,7 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
   }, [post.postId, post.userId]);
 
   const toggleFav = async () => {
-    if (favLoading || !currentUserId || !post.postId) return;
+    if (favLoading || !currentUserId || !post.petId) return;
     setFavLoading(true);
     try {
       if (isFav && favId) {
@@ -101,7 +102,7 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
       } else {
         const res = await api.post('/Favourite/add', {
           userId: currentUserId,
-          postId: post.postId,
+          petId: post.petId,
         });
         if (res.data.Success || res.data.success) {
           setIsFav(true);
@@ -277,8 +278,8 @@ const Post = ({ post: rawPost, onDeleted }: PostProps) => {
             )}
             <button
               onClick={toggleFav}
-              disabled={favLoading || !currentUserId}
-              title={isFav ? 'Remove from favourites' : 'Love this post'}
+              disabled={favLoading || !currentUserId || !post.petId}
+              title={!post.petId ? 'No pet attached to this post' : isFav ? 'Remove from favourites' : 'Add pet to favourites'}
               className={`transition-all ${favLoading ? 'opacity-50' : 'hover:scale-110'}`}
             >
               <span

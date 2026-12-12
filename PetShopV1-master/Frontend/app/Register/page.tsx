@@ -12,7 +12,7 @@ export default function RegisterPage() {
         lastName: '',
         email: '',
         password: '',
-        role: 1
+        role: 2 // Adopter (backend enum: Admin=0, PetOwner=1, Adopter=2)
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -185,8 +185,8 @@ export default function RegisterPage() {
                                     onChange={handleChange}
                                     className="appearance-none block w-full px-3 py-3 border border-slate-300 rounded-xl shadow-sm bg-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm text-black"
                                 >
-                                    <option value={1}>Adopter</option>
-                                    <option value={0}>Shelter / Admin</option>
+                                    <option value={2}>Adopter</option>
+                                    <option value={1}>Pet Owner / Shelter</option>
                                 </select>
                             </div>
                         </div>

@@ -6,7 +6,7 @@ interface Pet {
     id: string;
     name: string;
     image: {
-        alt: string;
+        alt?: string;
         url: string;
     };
     tag: string;
